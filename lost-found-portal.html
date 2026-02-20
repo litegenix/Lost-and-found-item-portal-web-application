@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FindIt — Lost & Found Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161921;
+    --surface2: #1e2330;
+    --border: #2a3045;
+    --accent-lost: #ff5757;
+    --accent-found: #00d97e;
+    --accent-blue: #4d9fff;
+    --text: #e8ecf4;
+    --text-muted: #7a8499;
+    --text-dim: #3d4560;
+    --radius: 14px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── NAVBAR ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,15,20,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; gap: 24px;
+    height: 64px;
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent-found); }
+
+  .nav-links { display: flex; gap: 4px; margin-left: auto; align-items: center; }
+
+  .nav-btn {
+    background: none; border: none;
+    color: var(--text-muted); cursor: pointer;
+    padding: 8px 14px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: all .2s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface2); color: var(--text); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: all .2s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent-blue); color: #fff; }
+  .btn-primary:hover { background: #3d8fe8; transform: translateY(-1px); }
+  .btn-lost { background: var(--accent-lost); color: #fff; }
+  .btn-lost:hover { background: #e04444; }
+  .btn-found { background: var(--accent-found); color: #0d1a10; }
+  .btn-found:hover { background: #00c270; }
+  .btn-ghost {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-danger { background: #3d1515; color: var(--accent-lost); border: 1px solid #5a2020; }
+  .btn-danger:hover { background: #5a2020; }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 80px 32px 60px;
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+  }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 5vw, 58px);
+    font-weight: 800; line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  .hero-title em { color: var(--accent-found); font-style: normal; }
+
+  .hero-sub {
+    color: var(--text-muted); font-size: 17px;
+    line-height: 1.7; margin-top: 16px;
+  }
+
+  .hero-actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 16px; margin-top: 40px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+  }
+  .stat-label { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+
+  .hero-visual {
+    position: relative; display: flex; align-items: center; justify-content: center;
+  }
+
+  .floating-cards {
+    position: relative; width: 340px; height: 340px;
+  }
+
+  .f-card {
+    position: absolute; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; width: 220px;
+    animation: float 4s ease-in-out infinite;
+    box-shadow: var(--shadow);
+  }
+  .f-card:nth-child(1) { top: 0; left: 0; animation-delay: 0s; }
+  .f-card:nth-child(2) { bottom: 0; right: 0; animation-delay: 1.5s; }
+  .f-card:nth-child(3) { top: 50%; left: 50%; transform: translate(-50%,-50%); animation-delay: 0.8s; }
+
+  .f-card-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px; margin-bottom: 10px;
+  }
+  .badge-lost { background: rgba(255,87,87,.15); color: var(--accent-lost); }
+  .badge-found { background: rgba(0,217,126,.15); color: var(--accent-found); }
+  .f-card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .f-card-loc { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  .f-card:nth-child(3) {
+    animation: float3 4s ease-in-out infinite;
+    animation-delay: 0.8s;
+  }
+  @keyframes float3 {
+    0%,100% { transform: translate(-50%,-50%) translateY(0); }
+    50% { transform: translate(-50%,-50%) translateY(-12px); }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    padding: 40px 32px 0;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+  }
+  .page-sub { color: var(--text-muted); margin-top: 4px; }
+
+  /* ── SEARCH BAR ── */
+  .search-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    margin-top: 24px;
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-blue);
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+  select option { background: var(--surface2); }
+
+  .search-group { flex: 1; min-width: 160px; }
+  .search-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+
+  /* ── GRID ── */
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    padding: 28px 32px;
+    max-width: 1100px; margin: 0 auto;
+  }
+
+  /* ── ITEM CARD ── */
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .item-card:hover { transform: translateY(-3px); border-color: var(--accent-blue); }
+
+  .item-card-img {
+    width: 100%; height: 180px;
+    object-fit: cover; display: block;
+    background: var(--surface2);
+  }
+  .item-card-img-placeholder {
+    width: 100%; height: 180px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+    color: var(--text-dim);
+  }
+
+  .item-card-body { padding: 16px; }
+  .item-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .item-card-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  .item-card-desc { color: var(--text-muted); font-size: 13px; margin-top: 8px; line-height: 1.5; }
+  .item-card-meta { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .meta-tag {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .item-card-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .item-card-poster { font-size: 12px; color: var(--text-muted); }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+    flex-shrink: 0;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    z-index: 200; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .modal-close {
+    background: var(--surface2); border: none; color: var(--text-muted);
+    width: 32px; height: 32px; border-radius: 8px;
+    cursor: pointer; font-size: 18px; line-height: 1;
+    transition: all .2s; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { background: var(--border); color: var(--text); }
+
+  .modal-body { padding: 24px 28px; }
+  .modal-footer {
+    padding: 16px 28px 24px;
+    display: flex; gap: 12px; justify-content: flex-end;
+  }
+
+  /* ── FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+
+  .type-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+  .type-btn {
+    flex: 1; padding: 12px; border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface2); color: var(--text-muted);
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; transition: all .2s;
+    text-align: center;
+  }
+  .type-btn.lost.active { border-color: var(--accent-lost); background: rgba(255,87,87,.1); color: var(--accent-lost); }
+  .type-btn.found.active { border-color: var(--accent-found); background: rgba(0,217,126,.1); color: var(--accent-found); }
+
+  /* ── TOAST ── */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    font-size: 14px; box-shadow: var(--shadow);
+    animation: toastIn .25s ease;
+    max-width: 320px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.success { border-color: var(--accent-found); }
+  .toast.error { border-color: var(--accent-lost); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── AUTH PAGES ── */
+  .auth-wrap {
+    display: flex; align-items: center; justify-content: center;
+    min-height: calc(100vh - 64px);
+    padding: 40px 20px;
+  }
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px; padding: 40px;
+    width: 100%; max-width: 440px;
+  }
+  .auth-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+  .auth-sub { color: var(--text-muted); margin-top: 6px; margin-bottom: 28px; }
+
+  .auth-link { color: var(--accent-blue); cursor: pointer; }
+  .auth-link:hover { text-decoration: underline; }
+
+  /* ── DETAIL MODAL EXTENDED ── */
+  .detail-img {
+    width: 100%; max-height: 260px; object-fit: cover;
+    border-radius: 10px; margin-bottom: 20px;
+  }
+  .detail-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .detail-desc { color: var(--text-muted); margin-top: 12px; line-height: 1.7; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .detail-field label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+  .detail-field p { font-size: 14px; margin-top: 4px; }
+
+  .msg-form { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .msg-form h4 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+  /* ── ADMIN ── */
+  .admin-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 24px; }
+  .admin-stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+  }
+  .admin-stat-num { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; }
+  .admin-stat-label { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .admin-tabs { display: flex; gap: 4px; margin: 28px 0 20px; }
+  .tab-btn {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; padding: 8px 16px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; transition: all .2s;
+  }
+  .tab-btn.active { background: var(--surface2); color: var(--text); }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; padding: 12px 16px;
+    font-size: 12px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 14px 16px; border-bottom: 1px solid rgba(42,48,69,.5);
+    font-size: 14px;
+  }
+  .data-table tr:hover td { background: var(--surface2); }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 18px; color: var(--text); margin-bottom: 8px; }
+
+  /* ── PROFILE ── */
+  .profile-header {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+    display: flex; gap: 20px; align-items: center;
+    margin-top: 24px;
+  }
+  .profile-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .profile-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .profile-email { color: var(--text-muted); font-size: 14px; }
+
+  /* ── MESSAGES ── */
+  .msg-list { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+  .msg-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+  }
+  .msg-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .msg-from { font-weight: 600; font-size: 14px; }
+  .msg-time { font-size: 12px; color: var(--text-muted); }
+  .msg-text { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+  .msg-item-footer { margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+
+  .unread-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-blue); display: inline-block;
+    margin-right: 6px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; }
+    .hero-visual { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .admin-grid { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    nav { padding: 0 16px; }
+    .items-grid { padding: 20px 16px; }
+    .page-header, .container { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ── FILE UPLOAD ── */
+  .file-upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 10px; padding: 30px;
+    text-align: center; cursor: pointer;
+    transition: border-color .2s; color: var(--text-muted);
+    font-size: 14px;
+  }
+  .file-upload-area:hover { border-color: var(--accent-blue); }
+  .file-upload-area input[type="file"] { display: none; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 700; margin-bottom: 16px;
+  }
+
+  /* ── CATEGORY CHIPS ── */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+  .chip {
+    padding: 7px 16px; border-radius: 20px;
+    font-size: 13px; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); transition: all .2s;
+  }
+  .chip:hover, .chip.active {
+    background: rgba(77,159,255,.15);
+    border-color: var(--accent-blue); color: var(--accent-blue);
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a class="nav-logo" onclick="navigate('home')">Find<span>It</span></a>
+  <div class="nav-links" id="nav-links">
+    <button class="nav-btn" onclick="navigate('browse')">Browse</button>
+    <button class="nav-btn" id="nav-messages" onclick="navigate('messages')" style="display:none">Messages</button>
+    <button class="nav-btn" id="nav-profile" onclick="navigate('profile')" style="display:none">My Posts</button>
+    <button class="nav-btn" id="nav-admin" onclick="navigate('admin')" style="display:none">Admin</button>
+    <button class="btn btn-ghost btn-sm" id="nav-login" onclick="navigate('login')">Login</button>
+    <button class="btn btn-primary btn-sm" id="nav-register" onclick="navigate('register')">Sign Up</button>
+    <button class="btn btn-ghost btn-sm" id="nav-logout" onclick="logout()" style="display:none">Logout</button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════
+     HOME VIEW
+═══════════════════════════════════ -->
+<div id="view-home" class="view active">
+  <div class="hero">
+    <div>
+      <h1 class="hero-title">Reunite people with <em>lost</em> belongings</h1>
+      <p class="hero-sub">A community-powered platform to report, discover, and reclaim lost and found items across your city.</p>
+      <div class="hero-actions">
+        <button class="btn btn-lost" onclick="openPostModal('lost')">📢 Report Lost Item</button>
+        <button class="btn btn-found" onclick="openPostModal('found')">🎁 Post Found Item</button>
+        <button class="btn btn-ghost" onclick="navigate('browse')">Browse All →</button>
+      </div>
+      <div class="hero-stats" id="hero-stats"></div>
+    </div>
+    <div class="hero-visual">
+      <div class="floating-cards">
+        <div class="f-card">
+          <span class="f-card-badge badge-lost">LOST</span>
+          <div class="f-card-title">🎒 Blue Backpack</div>
+          <div class="f-card-loc">📍 Central Station</div>
+        </div>
+        <div class="f-card">
+          <span class="f-card-badge badge-found">FOUND</span>
+          <div class="f-card-title">🔑 Key Bunch</div>
+          <div class="f-card-loc">📍 City Park</div>
+        </div>
+        <div class="f-card" style="z-index:2">
+          <span class="f-card-badge badge-lost">LOST</span>
+          <div class="f-card-title">📱 iPhone 15</div>
+          <div class="f-card-loc">📍 Main Library</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT ITEMS -->
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px">
+      <h2 class="section-title" style="margin:0">Recent Posts</h2>
+      <button class="btn btn-ghost btn-sm" onclick="navigate('browse')">View all →</button>
+    </div>
+  </div>
+  <div class="items-grid" id="home-grid"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     BROWSE VIEW
+═══════════════════════════════════ -->
+<div id="view-browse" class="view">
+  <div class="page-header">
+    <h1 class="page-title">Browse Items</h1>
+    <p class="page-sub">Search and filter through all lost & found reports</p>
+    <div class="chips" id="category-chips"></div>
+    <div class="search-bar" style="margin-top:16px">
+      <div class="search-group" style="flex:2">
+        <label>Search</label>
+        <input type="text" id="search-input" placeholder="Item name, description..." oninput="applyFilters()">
+      </div>
+      <div class="search-group">
+        <label>Type</label>
+        <select id="filter-type" onchange="applyFilters()">
+          <option value="">All Types</option>
+          <option value="lost">Lost</option>
+          <option value="found">Found</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>Location</label>
+        <input type="text" id="filter-location" placeholder="Any location" oninput="applyFilters()">
+      </div>
+      <div class="search-group">
+        <label>Date</label>
+        <input type="date" id="filter-date" onchange="applyFilters()">
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+      </div>
+    </div>
+  </div>
+  <div class="items-grid" id="browse-grid"></div>
+</div>
+
+<!-- ═══════════════════════════════════
+     LOGIN VIEW
+═══════════════════════════════════ -->
+<div id="view-login" class="view">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-sub">Log in to your FindIt account</p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doLogin()">Log In</button>
+      </div>
+      <p style="margin-top:20px;font-size:14px;color:var(--text-muted);text-align:center">
+        Don't have an account? <span class="auth-link" onclick="navigate('register')">Sign up</span>
+      </p>
+      <div class="divider"></div>
+      <p style="font-size:12px;color:var(--text-muted);text-align:center">
+        Admin: admin@findit.com / admin123<br>
+        Demo: demo@findit.com / demo123
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     REGISTER VIEW
+═══════════════════════════════════ -->
+<div id="view-register" class="view">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2 class="auth-title">Create account</h2>
+      <p class="auth-sub">Join the FindIt community today</p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="reg-first" placeholder="John">
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="reg-last" placeholder="Doe">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>Phone (optional)</label>
+          <input type="text" id="reg-phone" placeholder="+1 555 0000">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="At least 6 characters">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doRegister()">Create Account</button>
+      </div>
+      <p style="margin-top:20px;font-size:14px;color:var(--text-muted);text-align:center">
+        Already have an account? <span class="auth-link" onclick="navigate('login')">Log in</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     PROFILE / MY POSTS VIEW
+═══════════════════════════════════ -->
+<div id="view-profile" class="view">
+  <div class="container">
+    <div class="page-header" style="padding-left:0;padding-right:0">
+      <h1 class="page-title">My Account</h1>
+    </div>
+    <div class="profile-header" id="profile-header"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:28px">
+      <h2 class="section-title" style="margin:0">My Posts</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-lost btn-sm" onclick="openPostModal('lost')">+ Report Lost</button>
+        <button class="btn btn-found btn-sm" onclick="openPostModal('found')">+ Post Found</button>
+      </div>
+    </div>
+    <div class="items-grid" id="profile-grid" style="padding-left:0;padding-right:0;margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     MESSAGES VIEW
+═══════════════════════════════════ -->
+<div id="view-messages" class="view">
+  <div class="container">
+    <div class="page-header" style="padding-left:0;padding-right:0">
+      <h1 class="page-title">Messages</h1>
+      <p class="page-sub">Messages from people about your posts</p>
+    </div>
+    <div class="msg-list" id="msg-list"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     ADMIN VIEW
+═══════════════════════════════════ -->
+<div id="view-admin" class="view">
+  <div class="container">
+    <div class="page-header" style="padding-left:0;padding-right:0">
+      <h1 class="page-title">Admin Panel</h1>
+      <p class="page-sub">Manage users, posts, and content moderation</p>
+    </div>
+    <div class="admin-grid" id="admin-stats"></div>
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="adminTab('posts',this)">Posts</button>
+      <button class="tab-btn" onclick="adminTab('users',this)">Users</button>
+      <button class="tab-btn" onclick="adminTab('messages',this)">Messages</button>
+    </div>
+    <div id="admin-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     POST MODAL
+═══════════════════════════════════ -->
+<div class="modal-overlay" id="post-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="post-modal-title">Create Post</h3>
+      <button class="modal-close" onclick="closeModal('post-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="type-toggle">
+        <button class="type-btn lost active" id="type-lost" onclick="setType('lost')">📢 I Lost Something</button>
+        <button class="type-btn found" id="type-found" onclick="setType('found')">🎁 I Found Something</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Item Name *</label>
+          <input type="text" id="post-name" placeholder="e.g. Blue Backpack, iPhone 15...">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="post-category">
+            <option value="">Select category</option>
+            <option>Electronics</option>
+            <option>Bags & Wallets</option>
+            <option>Keys</option>
+            <option>Jewelry</option>
+            <option>Documents</option>
+            <option>Clothing</option>
+            <option>Pets</option>
+            <option>Vehicles</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="post-date">
+        </div>
+        <div class="form-group full">
+          <label>Location *</label>
+          <input type="text" id="post-location" placeholder="e.g. Central Station, City Park...">
+        </div>
+        <div class="form-group full">
+          <label>Description *</label>
+          <textarea id="post-desc" rows="3" placeholder="Describe the item in detail — color, size, distinguishing features..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Item Image</label>
+          <div class="file-upload-area" onclick="document.getElementById('post-img').click()">
+            <input type="file" id="post-img" accept="image/*" onchange="previewImg(this)">
+            <div id="img-preview-wrap">
+              <div style="font-size:32px;margin-bottom:8px">📷</div>
+              Click to upload an image
+            </div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Contact Email (public)</label>
+          <input type="email" id="post-contact" placeholder="How people can reach you">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('post-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitPost()">Publish Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     DETAIL MODAL
+═══════════════════════════════════ -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="detail-modal-title">Item Details</h3>
+      <button class="modal-close" onclick="closeModal('detail-modal')">×</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     CONFIRM DELETE MODAL
+═══════════════════════════════════ -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 class="modal-title">Delete Post</h3>
+      <button class="modal-close" onclick="closeModal('confirm-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted)">Are you sure you want to delete this post? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('confirm-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete-btn">Delete Post</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//   DATA STORE
+// ════════════════════════════════════
+
+const CATEGORIES = ['Electronics','Bags & Wallets','Keys','Jewelry','Documents','Clothing','Pets','Vehicles','Other'];
+const EMOJI_MAP = {
+  'Electronics':'📱','Bags & Wallets':'🎒','Keys':'🔑','Jewelry':'💍',
+  'Documents':'📄','Clothing':'👕','Pets':'🐾','Vehicles':'🚗','Other':'📦'
+};
+
+let db = {
+  users: [
+    { id:1, email:'admin@findit.com', password:'admin123', name:'Admin User', phone:'', role:'admin', created: '2024-01-01' },
+    { id:2, email:'demo@findit.com', password:'demo123', name:'Demo User', phone:'+1 555 1234', role:'user', created: '2024-02-15' }
+  ],
+  posts: [
+    { id:1, userId:2, type:'lost', name:'Blue North Face Backpack', category:'Bags & Wallets', date:'2024-11-10', location:'Central Station', desc:'Medium-sized blue backpack with a red zipper. Contains a laptop and notebooks. Lost near platform 3.', contact:'demo@findit.com', img:'', status:'active', created:'2024-11-10' },
+    { id:2, userId:2, type:'found', name:'Samsung Galaxy S23', category:'Electronics', date:'2024-11-08', location:'City Park', desc:'Black Samsung phone found near the fountain. Screen is cracked but working. Has a purple case.', contact:'demo@findit.com', img:'', status:'active', created:'2024-11-08' },
+    { id:3, userId:1, type:'lost', name:'House Key Bunch', category:'Keys', date:'2024-11-09', location:'Main Library', desc:'Set of 4 keys on a red lanyard with a small panda keychain.', contact:'admin@findit.com', img:'', status:'active', created:'2024-11-09' },
+    { id:4, userId:1, type:'found', name:'Gold Bracelet', category:'Jewelry', date:'2024-11-07', location:'Shopping Mall Food Court', desc:'Thin gold bracelet with initials "M.K." engraved on the clasp.', contact:'admin@findit.com', img:'', status:'active', created:'2024-11-07' },
+    { id:5, userId:2, type:'lost', name:'Travel Documents', category:'Documents', date:'2024-11-11', location:'Airport Terminal B', desc:'Passport and boarding passes in a dark blue document holder. Name: J. Smith.', contact:'demo@findit.com', img:'', status:'active', created:'2024-11-11' },
+    { id:6, userId:2, type:'found', name:'AirPods Pro (White)', category:'Electronics', date:'2024-11-06', location:'Coffee Bean Café', desc:'White AirPods Pro in case. Left on table after previous customer. Currently held at café.', contact:'demo@findit.com', img:'', status:'active', created:'2024-11-06' },
+  ],
+  messages: [
+    { id:1, fromUserId:1, toUserId:2, postId:1, text:'Hi! I think the backpack you lost might be at our office lost & found. Can you describe the inside compartments?', created:'2024-11-11', read:false },
+    { id:2, fromUserId:2, toUserId:1, postId:3, text:'I found keys matching your description near the library entrance! Please contact me ASAP.', created:'2024-11-10', read:true }
+  ]
+};
+
+let currentUser = null;
+let postType = 'lost';
+let nextId = { user: 3, post: 7, msg: 3 };
+let pendingDeleteId = null;
+let activeCategory = '';
+
+// Persist across refresh
+function saveDb() { try { localStorage.setItem('findit_db', JSON.stringify(db)); } catch(e){} }
+function loadDb() { try { const s = localStorage.getItem('findit_db'); if(s) db = JSON.parse(s); } catch(e){} }
+loadDb();
+
+// ════════════════════════════════════
+//   NAVIGATION
+// ════════════════════════════════════
+
+function navigate(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  window.scrollTo(0, 0);
+
+  if(view === 'home') renderHome();
+  if(view === 'browse') renderBrowse();
+  if(view === 'admin') { if(!currentUser || currentUser.role !== 'admin') { navigate('home'); return; } renderAdmin(); }
+  if(view === 'profile') { if(!currentUser) { navigate('login'); return; } renderProfile(); }
+  if(view === 'messages') { if(!currentUser) { navigate('login'); return; } renderMessages(); }
+}
+
+function updateNav() {
+  const loggedIn = !!currentUser;
+  document.getElementById('nav-login').style.display = loggedIn ? 'none' : '';
+  document.getElementById('nav-register').style.display = loggedIn ? 'none' : '';
+  document.getElementById('nav-logout').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-messages').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-profile').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-admin').style.display = (loggedIn && currentUser.role === 'admin') ? '' : 'none';
+}
+
+// ════════════════════════════════════
+//   AUTH
+// ════════════════════════════════════
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-password').value;
+  const user  = db.users.find(u => u.email === email && u.password === pwd);
+  if(!user) { toast('Invalid email or password.', 'error'); return; }
+  currentUser = user;
+  updateNav();
+  toast(`Welcome back, ${user.name.split(' ')[0]}! 👋`, 'success');
+  navigate('home');
+}
+
+function doRegister() {
+  const first = document.getElementById('reg-first').value.trim();
+  const last  = document.getElementById('reg-last').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pwd   = document.getElementById('reg-password').value;
+
+  if(!first || !last || !email || !pwd) { toast('Please fill all required fields.', 'error'); return; }
+  if(pwd.length < 6) { toast('Password must be at least 6 characters.', 'error'); return; }
+  if(db.users.find(u => u.email === email)) { toast('Email already registered.', 'error'); return; }
+
+  const user = { id: nextId.user++, email, password: pwd, name: `${first} ${last}`, phone, role:'user', created: today() };
+  db.users.push(user);
+  saveDb();
+  currentUser = user;
+  updateNav();
+  toast('Account created! Welcome to FindIt 🎉', 'success');
+  navigate('home');
+}
+
+function logout() {
+  currentUser = null;
+  updateNav();
+  toast('Logged out successfully.', 'success');
+  navigate('home');
+}
+
+// ════════════════════════════════════
+//   RENDER HOME
+// ════════════════════════════════════
+
+function renderHome() {
+  // Stats
+  const lost = db.posts.filter(p=>p.type==='lost'&&p.status==='active').length;
+  const found = db.posts.filter(p=>p.type==='found'&&p.status==='active').length;
+  document.getElementById('hero-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent-lost)">${lost}</div><div class="stat-label">Lost Reports</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent-found)">${found}</div><div class="stat-label">Found Items</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent-blue)">${db.users.length}</div><div class="stat-label">Members</div></div>
+  `;
+  // Recent
+  const recent = [...db.posts].filter(p=>p.status==='active').sort((a,b) => b.id-a.id).slice(0,6);
+  document.getElementById('home-grid').innerHTML = recent.length ? recent.map(p => cardHTML(p)).join('') : emptyState('No posts yet', 'Be the first to report a lost or found item.');
+}
+
+// ════════════════════════════════════
+//   RENDER BROWSE
+// ════════════════════════════════════
+
+function renderBrowse() {
+  // Category chips
+  document.getElementById('category-chips').innerHTML =
+    `<span class="chip ${!activeCategory?'active':''}" onclick="setCategory('')">All</span>` +
+    CATEGORIES.map(c => `<span class="chip ${activeCategory===c?'active':''}" onclick="setCategory('${c}')">${EMOJI_MAP[c]||'📦'} ${c}</span>`).join('');
+  applyFilters();
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  renderBrowse();
+}
+
+function applyFilters() {
+  const q    = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const type = document.getElementById('filter-type')?.value || '';
+  const loc  = (document.getElementById('filter-location')?.value || '').toLowerCase();
+  const date = document.getElementById('filter-date')?.value || '';
+
+  let posts = db.posts.filter(p => p.status === 'active');
+  if(type) posts = posts.filter(p => p.type === type);
+  if(activeCategory) posts = posts.filter(p => p.category === activeCategory);
+  if(q) posts = posts.filter(p => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+  if(loc) posts = posts.filter(p => p.location.toLowerCase().includes(loc));
+  if(date) posts = posts.filter(p => p.date === date);
+
+  posts.sort((a,b) => b.id - a.id);
+  document.getElementById('browse-grid').innerHTML = posts.length
+    ? posts.map(p => cardHTML(p)).join('')
+    : emptyState('No items found', 'Try adjusting your search or filters.');
+}
+
+function clearFilters() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-type').value = '';
+  document.getElementById('filter-location').value = '';
+  document.getElementById('filter-date').value = '';
+  activeCategory = '';
+  renderBrowse();
+}
+
+// ════════════════════════════════════
+//   CARD HTML
+// ════════════════════════════════════
+
+function cardHTML(p) {
+  const isLost = p.type === 'lost';
+  const badgeClass = isLost ? 'badge-lost' : 'badge-found';
+  const badgeText  = isLost ? 'LOST' : 'FOUND';
+  const poster = db.users.find(u => u.id === p.userId);
+  const imgEl = p.img
+    ? `<img class="item-card-img" src="${p.img}" alt="${p.name}">`
+    : `<div class="item-card-img-placeholder">${EMOJI_MAP[p.category]||'📦'}</div>`;
+
+  return `
+    <div class="item-card" onclick="openDetail(${p.id})">
+      ${imgEl}
+      <div class="item-card-body">
+        <div class="item-card-header">
+          <div class="item-card-title">${p.name}</div>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>
+        <div class="item-card-desc">${p.desc.slice(0,80)}${p.desc.length>80?'…':''}</div>
+        <div class="item-card-meta">
+          <span class="meta-tag">📍 ${p.location}</span>
+          <span class="meta-tag">📅 ${p.date}</span>
+          <span class="meta-tag">${EMOJI_MAP[p.category]||'📦'} ${p.category}</span>
+        </div>
+      </div>
+      <div class="item-card-footer">
+        <span class="item-card-poster">By ${poster ? poster.name : 'Unknown'}</span>
+        <span style="font-size:12px;color:var(--text-muted)">View →</span>
+      </div>
+    </div>`;
+}
+
+function emptyState(title, sub) {
+  return `<div class="empty-state" style="grid-column:1/-1">
+    <div class="empty-icon">🔍</div>
+    <div class="empty-title">${title}</div>
+    <p>${sub}</p>
+  </div>`;
+}
+
+// ════════════════════════════════════
+//   DETAIL MODAL
+// ════════════════════════════════════
+
+function openDetail(id) {
+  const p = db.posts.find(x => x.id === id);
+  if(!p) return;
+  const poster = db.users.find(u => u.id === p.userId);
+  const isLost = p.type === 'lost';
+  const badgeClass = isLost ? 'badge-lost' : 'badge-found';
+  const isOwn = currentUser && currentUser.id === p.userId;
+  const isAdmin = currentUser && currentUser.role === 'admin';
+
+  document.getElementById('detail-modal-title').textContent = p.name;
+
+  let contactForm = '';
+  if(currentUser && !isOwn) {
+    contactForm = `
+      <div class="msg-form">
+        <h4>💬 Send a Message</h4>
+        <textarea id="msg-text-${p.id}" rows="3" placeholder="Hi! I think I found your item..."></textarea>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="sendMessage(${p.id},${p.userId})">Send Message</button>
+      </div>`;
+  } else if(!currentUser) {
+    contactForm = `<div class="msg-form"><p style="color:var(--text-muted);font-size:14px">
+      <a onclick="navigate('login')" style="color:var(--accent-blue);cursor:pointer">Log in</a> to contact the poster.
+    </p></div>`;
+  }
+
+  let adminControls = '';
+  if(isOwn || isAdmin) {
+    adminControls = `<div style="display:flex;gap:8px;margin-top:16px">
+      ${isOwn ? `<button class="btn btn-ghost btn-sm" onclick="toggleStatus(${p.id})">Mark as ${p.status==='active'?'Resolved':'Active'}</button>` : ''}
+      <button class="btn btn-danger btn-sm" onclick="confirmDelete(${p.id})">Delete Post</button>
+    </div>`;
+  }
+
+  document.getElementById('detail-body').innerHTML = `
+    ${p.img ? `<img class="detail-img" src="${p.img}">` : `<div style="font-size:64px;text-align:center;margin-bottom:16px">${EMOJI_MAP[p.category]||'📦'}</div>`}
+    <div style="display:flex;align-items:center;gap:12px">
+      <h2 class="detail-title">${p.name}</h2>
+      <span class="badge ${badgeClass}">${p.type.toUpperCase()}</span>
+      ${p.status==='resolved' ? '<span class="badge" style="background:rgba(122,132,153,.2);color:var(--text-muted)">RESOLVED</span>' : ''}
+    </div>
+    <p class="detail-desc">${p.desc}</p>
+    <div class="detail-grid">
+      <div class="detail-field"><label>Category</label><p>${EMOJI_MAP[p.category]||''} ${p.category}</p></div>
+      <div class="detail-field"><label>Date ${isLost?'Lost':'Found'}</label><p>${p.date}</p></div>
+      <div class="detail-field"><label>Location</label><p>📍 ${p.location}</p></div>
+      <div class="detail-field"><label>Posted By</label><p>${poster ? poster.name : 'Unknown'}</p></div>
+      ${p.contact ? `<div class="detail-field" style="grid-column:1/-1"><label>Contact Email</label><p>${p.contact}</p></div>` : ''}
+    </div>
+    ${adminControls}
+    ${contactForm}
+  `;
+
+  openModal('detail-modal');
+}
+
+function toggleStatus(id) {
+  const p = db.posts.find(x => x.id === id);
+  if(!p) return;
+  p.status = p.status === 'active' ? 'resolved' : 'active';
+  saveDb();
+  closeModal('detail-modal');
+  toast(`Post marked as ${p.status}.`, 'success');
+  renderCurrentView();
+}
+
+function confirmDelete(id) {
+  pendingDeleteId = id;
+  document.getElementById('confirm-delete-btn').onclick = () => deletePost(id);
+  closeModal('detail-modal');
+  openModal('confirm-modal');
+}
+
+function deletePost(id) {
+  db.posts = db.posts.filter(p => p.id !== id);
+  saveDb();
+  closeModal('confirm-modal');
+  toast('Post deleted.', 'success');
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  const active = document.querySelector('.view.active');
+  if(!active) return;
+  const id = active.id.replace('view-', '');
+  if(id === 'home') renderHome();
+  else if(id === 'browse') applyFilters();
+  else if(id === 'profile') renderProfile();
+  else if(id === 'admin') renderAdmin();
+}
+
+// ════════════════════════════════════
+//   POST MODAL
+// ════════════════════════════════════
+
+function openPostModal(type) {
+  if(!currentUser) { navigate('login'); return; }
+  setType(type);
+  // Pre-fill contact
+  document.getElementById('post-contact').value = currentUser.email;
+  document.getElementById('post-date').value = today();
+  openModal('post-modal');
+}
+
+function setType(t) {
+  postType = t;
+  document.getElementById('type-lost').classList.toggle('active', t==='lost');
+  document.getElementById('type-found').classList.toggle('active', t==='found');
+  document.getElementById('post-modal-title').textContent = t === 'lost' ? 'Report Lost Item' : 'Post Found Item';
+}
+
+let imgDataUrl = '';
+
+function previewImg(input) {
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    imgDataUrl = e.target.result;
+    document.getElementById('img-preview-wrap').innerHTML =
+      `<img src="${imgDataUrl}" style="max-height:120px;border-radius:8px;object-fit:contain">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitPost() {
+  const name = document.getElementById('post-name').value.trim();
+  const cat  = document.getElementById('post-category').value;
+  const date = document.getElementById('post-date').value;
+  const loc  = document.getElementById('post-location').value.trim();
+  const desc = document.getElementById('post-desc').value.trim();
+  const contact = document.getElementById('post-contact').value.trim();
+
+  if(!name||!cat||!date||!loc||!desc) { toast('Please fill all required fields.', 'error'); return; }
+
+  const post = {
+    id: nextId.post++, userId: currentUser.id,
+    type: postType, name, category: cat, date, location: loc,
+    desc, contact, img: imgDataUrl, status: 'active', created: today()
+  };
+  db.posts.unshift(post);
+  saveDb();
+
+  // Reset form
+  ['post-name','post-location','post-desc','post-contact'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('post-category').value = '';
+  document.getElementById('img-preview-wrap').innerHTML = '<div style="font-size:32px;margin-bottom:8px">📷</div>Click to upload an image';
+  imgDataUrl = '';
+
+  closeModal('post-modal');
+  toast(`Post published! Your ${postType} item has been listed.`, 'success');
+  renderHome();
+}
+
+// ════════════════════════════════════
+//   MESSAGES
+// ════════════════════════════════════
+
+function sendMessage(postId, toUserId) {
+  if(!currentUser) return;
+  const text = document.getElementById('msg-text-'+postId)?.value?.trim();
+  if(!text) { toast('Please write a message.', 'error'); return; }
+  const msg = { id: nextId.msg++, fromUserId: currentUser.id, toUserId, postId, text, created: today(), read: false };
+  db.messages.push(msg);
+  saveDb();
+  closeModal('detail-modal');
+  toast('Message sent! 📨', 'success');
+}
+
+function renderMessages() {
+  const msgs = db.messages.filter(m => m.toUserId === currentUser.id).sort((a,b) => b.id-a.id);
+  if(!msgs.length) {
+    document.getElementById('msg-list').innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No messages yet</div><p>When someone messages you about your posts, it'll appear here.</p></div>`;
+    return;
+  }
+  document.getElementById('msg-list').innerHTML = msgs.map(m => {
+    const from = db.users.find(u => u.id === m.fromUserId);
+    const post = db.posts.find(p => p.id === m.postId);
+    const isUnread = !m.read;
+    // Mark as read
+    m.read = true; saveDb();
+    return `<div class="msg-item">
+      <div class="msg-item-header">
+        <span class="msg-from">${isUnread?'<span class="unread-dot"></span>':''}${from ? from.name : 'Unknown'}</span>
+        <span class="msg-time">${m.created}</span>
+      </div>
+      <div class="msg-text">${m.text}</div>
+      ${post ? `<div class="msg-item-footer">Re: ${post.name} (${post.type})</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════
+//   PROFILE
+// ════════════════════════════════════
+
+function renderProfile() {
+  document.getElementById('profile-header').innerHTML = `
+    <div class="profile-avatar">👤</div>
+    <div>
+      <div class="profile-name">${currentUser.name}</div>
+      <div class="profile-email">${currentUser.email}</div>
+      ${currentUser.phone ? `<div style="font-size:13px;color:var(--text-muted);margin-top:2px">${currentUser.phone}</div>` : ''}
+      <span class="badge ${currentUser.role==='admin'?'badge-found':'badge-lost'}" style="margin-top:8px;display:inline-block">${currentUser.role.toUpperCase()}</span>
+    </div>
+  `;
+  const myPosts = db.posts.filter(p => p.userId === currentUser.id);
+  document.getElementById('profile-grid').innerHTML = myPosts.length
+    ? myPosts.map(p => cardHTML(p)).join('')
+    : emptyState('No posts yet', 'Create your first lost or found report.');
+}
+
+// ════════════════════════════════════
+//   ADMIN
+// ════════════════════════════════════
+
+function renderAdmin() {
+  const totalPosts = db.posts.length;
+  const activePosts = db.posts.filter(p=>p.status==='active').length;
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="admin-stat"><div class="admin-stat-num" style="color:var(--accent-blue)">${db.users.length}</div><div class="admin-stat-label">Registered Users</div></div>
+    <div class="admin-stat"><div class="admin-stat-num" style="color:var(--accent-found)">${activePosts}</div><div class="admin-stat-label">Active Posts</div></div>
+    <div class="admin-stat"><div class="admin-stat-num" style="color:var(--accent-lost)">${db.messages.length}</div><div class="admin-stat-label">Messages Sent</div></div>
+  `;
+  adminTab('posts', document.querySelector('.tab-btn.active'));
+}
+
+function adminTab(tab, el) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const c = document.getElementById('admin-content');
+
+  if(tab === 'posts') {
+    const rows = db.posts.map(p => {
+      const user = db.users.find(u => u.id === p.userId);
+      return `<tr>
+        <td>${p.id}</td>
+        <td><span class="badge ${p.type==='lost'?'badge-lost':'badge-found'}">${p.type.toUpperCase()}</span></td>
+        <td>${p.name}</td>
+        <td>${user ? user.name : 'N/A'}</td>
+        <td>${p.location}</td>
+        <td>${p.date}</td>
+        <td><span style="color:${p.status==='active'?'var(--accent-found)':'var(--text-muted)'}">${p.status}</span></td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="toggleStatus(${p.id})">Toggle</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDelete(${p.id})">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+    c.innerHTML = `<div style="overflow-x:auto"><table class="data-table">
+      <thead><tr><th>ID</th><th>Type</th><th>Item</th><th>User</th><th>Location</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px">No posts</td></tr>'}</tbody>
+    </table></div>`;
+  }
+
+  if(tab === 'users') {
+    const rows = db.users.map(u => `<tr>
+      <td>${u.id}</td>
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td>${u.phone || '—'}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-found':'badge-lost'}">${u.role.toUpperCase()}</span></td>
+      <td>${db.posts.filter(p=>p.userId===u.id).length}</td>
+      <td>${u.created}</td>
+      <td>
+        ${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="adminDeleteUser(${u.id})">Remove</button>` : '<span style="color:var(--text-muted);font-size:12px">You</span>'}
+      </td>
+    </tr>`).join('');
+    c.innerHTML = `<div style="overflow-x:auto"><table class="data-table">
+      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Posts</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  if(tab === 'messages') {
+    const rows = db.messages.map(m => {
+      const from = db.users.find(u=>u.id===m.fromUserId);
+      const to   = db.users.find(u=>u.id===m.toUserId);
+      const post = db.posts.find(p=>p.id===m.postId);
+      return `<tr>
+        <td>${m.id}</td>
+        <td>${from?from.name:'N/A'}</td>
+        <td>${to?to.name:'N/A'}</td>
+        <td>${post?post.name:'N/A'}</td>
+        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.text}</td>
+        <td>${m.created}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="adminDeleteMsg(${m.id})">Delete</button></td>
+      </tr>`;
+    }).join('');
+    c.innerHTML = `<div style="overflow-x:auto"><table class="data-table">
+      <thead><tr><th>ID</th><th>From</th><th>To</th><th>Post</th><th>Message</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">No messages</td></tr>'}</tbody>
+    </table></div>`;
+  }
+}
+
+function adminDeleteUser(id) {
+  db.users = db.users.filter(u => u.id !== id);
+  db.posts = db.posts.filter(p => p.userId !== id);
+  db.messages = db.messages.filter(m => m.fromUserId !== id && m.toUserId !== id);
+  saveDb();
+  toast('User removed.', 'success');
+  renderAdmin();
+}
+
+function adminDeleteMsg(id) {
+  db.messages = db.messages.filter(m => m.id !== id);
+  saveDb();
+  toast('Message deleted.', 'success');
+  adminTab('messages', null);
+}
+
+// ════════════════════════════════════
+//   MODAL HELPERS
+// ════════════════════════════════════
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if(e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ════════════════════════════════════
+//   TOAST
+// ════════════════════════════════════
+
+function toast(msg, type='success') {
+  const icon = type === 'success' ? '✅' : '❌';
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ════════════════════════════════════
+//   UTILS
+// ════════════════════════════════════
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+// ════════════════════════════════════
+//   INIT
+// ════════════════════════════════════
+
+renderHome();
+</script>
+</body>
+</html>
